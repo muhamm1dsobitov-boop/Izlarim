@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>IZLARM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://*.supabase.co wss://*.supabase.co https://cdnjs.cloudflare.com; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#F3EDE3">
+<style>
+:root{--bg:#F3EDE3;--card:#FFFFFF;--tx:#19182D;--mut:#6B6A7A;--co:#E96F53;--bg2:#E9DFD1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#19182D;--card:#26253F;--tx:#F3EDE3;--mut:#A9A8B8;--bg2:#383761}}
+:root[data-theme="dark"]{--bg:#19182D;--card:#26253F;--tx:#F3EDE3;--mut:#A9A8B8;--bg2:#383761}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{position:relative;height:100%;height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+main{flex:1;overflow-y:auto;padding:56px 16px 16px}
+nav{display:flex;border-top:1px solid var(--bg2);background:var(--bg)}
+nav button{flex:1;min-width:0;border:0;background:none;color:var(--tx);padding:10px 0;font-size:11px;cursor:pointer}
+nav button b{display:block;font-size:20px;font-weight:400}
+nav button.on{color:var(--co);font-weight:700}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:20px 0 8px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 4px 12px rgba(25,24,45,.08)}
+.mut{color:var(--mut);font-size:14px}
+.bar{height:8px;border-radius:4px;background:var(--bg2);overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:8px;background:var(--co)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--co);color:#fff;border:0;border-radius:16px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;min-height:48px;box-sizing:border-box}
+.btn.g{background:var(--bg2);color:var(--tx)}.btn.w{width:100%}
+input,textarea,select{width:100%;box-sizing:border-box;background:var(--card);color:var(--tx);border:1px solid var(--bg2);border-radius:16px;padding:13px;font:inherit;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}.row>.f{flex:1}
+.chk{font-size:22px;color:var(--co);background:none;border:0;cursor:pointer;padding:0}
+.chips span{display:inline-block;padding:7px 13px;border-radius:99px;background:var(--bg2);margin:0 6px 6px 0;font-size:14px;cursor:pointer}
+.chips span.on{background:var(--tx);color:var(--bg)}
+.tm{font-size:64px;font-weight:700;text-align:center;margin:20px 0}
+.note{background:var(--bg2);border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.logo{font-size:20px;font-weight:800}.logo u{text-decoration:none;color:var(--co)}
+.del{color:var(--co);background:none;border:0;cursor:pointer;font-size:14px}
+.th{position:absolute;top:8px;right:12px;z-index:5;width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:var(--tx);font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(25,24,45,.15)}
+.bars{display:flex;gap:6px;align-items:flex-end;height:60px}.bars i{flex:1;background:var(--co);border-radius:4px 4px 0 0;min-height:3px}
+.ban{background:var(--co);color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.ro .wr{display:none!important}.ro .chk[data-a="task"]{pointer-events:none;opacity:.6}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;max-width:90%;background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:14px;font-size:14px;z-index:20;display:none}
+.busy .btn{opacity:.6;pointer-events:none}
+.ml{height:46dvh;overflow-y:auto;padding:4px 2px;margin-bottom:8px}
+.b{max-width:80%;padding:9px 12px;border-radius:16px;margin-bottom:8px;background:var(--card);box-shadow:0 2px 6px rgba(25,24,45,.08);white-space:pre-wrap;word-break:break-word}
+.b.me{margin-left:auto;background:var(--co);color:#fff}.b small{display:block;font-size:10px;opacity:.7;margin-top:2px}
+button:disabled{opacity:.5;cursor:default}
+</style>
+</head>
+<body>
+<div id="app"><button class="th" id="th" data-a="theme" aria-label="Kun / tun rejimi"></button><main id="v"></main>
+<nav id="nav"></nav></div>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+/* ====== SOZLAMALAR (faqat shu blokni to‘ldiring) ======
+   SUPABASE_URL / SUPABASE_ANON_KEY: Supabase → Project Settings → API. (service_role kalitini BU YERGA YOZMANG.)
+   PAY: to‘lov provayderi bilan shartnoma tuzgach, ID larni yozing. Karta raqamini YOZMANG. */
+const CFG={
+ SUPABASE_URL:'',
+ SUPABASE_ANON_KEY:'',
+ PRICE:19990,
+ PAY:{payme:{m:''},click:{s:'',m:''},uzum:{s:''},paynet:{m:''}}
+};
+/* ====================================================== */
+const PN={payme:'Payme',click:'Click',uzum:'Uzum',paynet:'Paynet'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const DAY=864e5;
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const WD=['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'],MN=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+const CATS={annual:'Yillik',monthly:'Oylik',weekly:'Haftalik',personal:'Shaxsiy',education:'Ta’lim',career:'Karyera',health:'Sog‘liq',financial:'Moliyaviy',other:'Boshqa'};
+const MOODS=['😞','😕','😐','🙂','😄'];
+const bar=p=>'<div class="bar"><i style="width:'+p+'%"></i></div>';
+const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(toast.i);toast.i=setTimeout(()=>{t.style.display='none'},4000)};
+const busy=on=>document.body.classList.toggle('busy',on);
+const errText=e=>!e?'':e.code==='42501'?'Ruxsat yo‘q: Premium muddati tugagan yoki amal taqiqlangan.':e.code==='P0001'?'Juda tez yozyapsiz. Bir daqiqa kuting.':e.code==='23505'?'Bu nom band.':e.code==='23514'?'Qiymat noto‘g‘ri.':'Xatolik: '+(e.message||'noma’lum');
+async function w(p){const r=await p;if(r&&r.error){if(r.error.code==='42501')acc.can_write=false;toast(errText(r.error));return null}return r}
+
+let sb=null,me=null,prof=null,acc={can_write:false},view='home',gid=null,newGoal=false,cat='personal',delAsk=false,q='',mood=3,pe=false,pdr={},payMsg='',dk=null,nShow=false,pnote=false,unread=0;
+let D={goals:[],journal:[],habits:[],logs:[],focus:[]};
+let A1={mode:'phone',step:'enter',target:'',msg:'',info:'',last:0};
+let C={convs:[],found:[],cid:null,other:null,msgs:[],ch:null,poll:null,ask:''};
+let AC={defs:[],earned:[],board:[]};
+const T={kind:'focus',len:25,left:1500,run:false,iv:null,end:0,msg:''};
+// ---- local reading library (device-only) shims
+const A={cur:null};let S={lib:[],bk:{},fs:17};
+const lkey=()=>'izlarm_local_'+A.cur;
+const save=()=>{if(!A.cur)return;try{localStorage.setItem(lkey(),JSON.stringify(S))}catch(e){toast('Brauzer xotirasi to‘ldi.')}};
+const loadLocal=()=>{S={lib:[],bk:{},fs:17};try{const r=localStorage.getItem(lkey());if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}};
+let bs='cat',rd=null,pdfDoc=null,pdfId=null,bq='',bc='all';
+
+// ---- notice (non-intrusive)
+const NK='izlarm_notice_v1';
+const nGet=()=>{try{return JSON.parse(localStorage.getItem(NK)||'{}')}catch(e){return{}}};
+const nSet=o=>{try{localStorage.setItem(NK,JSON.stringify(o))}catch(e){}};
+const NOTICE='<b>Muhim eslatma</b><ul style="padding-left:18px;margin:8px 0"><li>Ma’lumotlaringiz (maqsad, kundalik, odat, xabarlar) shifrlangan aloqa orqali serverda saqlanadi va faqat sizga ko‘rinadi. Boshqa foydalanuvchilar ularni ko‘ra olmaydi.</li><li>Kirish parolsiz: telefon raqamingiz yoki emailingizga kelgan bir martalik kod bilan. Kodni hech kimga bermang.</li><li>Ro‘yxatdan o‘tgach 7 kun VIP. Keyin Premium: 19 990 so‘m / oy. Obuna bo‘lmasa ma’lumotlaringiz saqlanadi va ochiq qoladi, faqat yangi maqsad va kundalik yozuvi yopiladi.</li><li>Savollar: <b>@izlarm_help</b> (Telegram).</li></ul>';
+function noticeBox(){const n=nGet(),due=!n.a&&(!n.l||Date.now()-n.l>DAY);
+ if(nShow||due)return '<div class="card">'+NOTICE+'<div class="row"><button class="btn f" data-a="nok">Tushundim</button><button class="btn g f" data-a="nlater">Keyinroq eslatish</button></div></div>';
+ return n.a?'<p style="text-align:center"><button class="del" data-a="nshow">Eslatmani ko‘rish</button></p>':'<p class="mut" style="text-align:center">Eslatma ertaga qayta ko‘rsatiladi. <button class="del" data-a="nshow">Hozir ko‘rish</button></p>'}
+
+// ---- auth (passwordless OTP: SMS or email)
+const normPhone=x=>{let d=String(x).replace(/\D/g,'');if(d.length===9)d='998'+d;return /^998\d{9}$/.test(d)?'+'+d:null};
+function authView(){
+ const logo='<div style="text-align:center;margin-top:30px"><div class="logo" style="font-size:38px">i<u>.</u> IZLARM</div><p class="mut">Your goals. Your journey.</p></div>';
+ const m=A1.msg?'<p style="color:var(--co)">'+esc(A1.msg)+'</p>':'';
+ if(A1.step==='code'){const left=Math.max(0,60-Math.floor((Date.now()-A1.last)/1000));
+  return logo+'<h2>Kodni kiriting</h2><p class="mut">'+(A1.mode==='phone'?'SMS':'Email')+' yuborildi: <b>'+esc(A1.target)+'</b></p><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6 xonali kod"><button class="btn w" data-a="verify">Tasdiqlash</button>'+m+
+  '<p style="text-align:center"><button class="del" id="rs" data-a="resend" '+(left?'disabled':'')+'>'+(left?'Qayta yuborish ('+left+' s)':'Kodni qayta yuborish')+'</button><br><button class="del" data-a="back1">‹ Raqam / emailni o‘zgartirish</button></p>'}
+ return logo+noticeBox()+'<div class="chips" style="justify-content:center;text-align:center;margin-top:10px"><span data-a="mode" data-id="phone" class="'+(A1.mode==='phone'?'on':'')+'">Telefon raqam</span><span data-a="mode" data-id="email" class="'+(A1.mode==='email'?'on':'')+'">Email</span></div>'+
+ (A1.mode==='phone'?'<input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67" maxlength="20">':'<input id="em" type="email" autocomplete="email" autocapitalize="none" placeholder="email@misol.uz">')+
+ '<button class="btn w" data-a="send">Kod yuborish</button>'+m+'<p class="mut" style="font-size:12px;text-align:center">Ro‘yxatdan o‘tish va kirish bir xil: kod yuborasiz, tasdiqlaysiz. Davom etib, yuqoridagi eslatma shartlariga rozilik bildirasiz.</p>'}
+async function sendCode(){
+ const v=id=>($('#'+id)||{value:''}).value.trim();A1.msg='';let payload;
+ if(A1.mode==='phone'){const p=normPhone(v('ph'));if(!p){A1.msg='Telefon raqami noto‘g‘ri (+998 XX XXX XX XX).';return render()}payload={phone:p,options:{shouldCreateUser:true}};A1.target=p}
+ else{const e=v('em').toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e)){A1.msg='Email noto‘g‘ri.';return render()}payload={email:e,options:{shouldCreateUser:true}};A1.target=e}
+ busy(true);const {error}=await sb.auth.signInWithOtp(payload);busy(false);
+ if(error){A1.msg=error.status===429?'Juda ko‘p urinish. Birozdan keyin qayta urining.':(A1.mode==='phone'?'SMS yuborilmadi. Birozdan keyin urinib ko‘ring yoki Email orqali kiring.':'Email yuborilmadi. Birozdan keyin urinib ko‘ring.');return render()}
+ A1.step='code';A1.last=Date.now();render()}
+async function verify(){
+ const t=($('#cd')||{value:''}).value.replace(/\D/g,'');if(t.length<6){A1.msg='Kodni to‘liq kiriting.';return render()}
+ busy(true);const {error}=await sb.auth.verifyOtp(A1.mode==='phone'?{phone:A1.target,token:t,type:'sms'}:{email:A1.target,token:t,type:'email'});busy(false);
+ if(error){A1.msg='Kod noto‘g‘ri yoki muddati tugagan.';return render()}
+ A1={mode:'phone',step:'enter',target:'',msg:'',info:'',last:0};await boot()}
+setInterval(()=>{if(me||A1.step!=='code')return;const b=$('#rs');if(!b)return;const left=Math.max(0,60-Math.floor((Date.now()-A1.last)/1000));b.disabled=!!left;b.textContent=left?'Qayta yuborish ('+left+' s)':'Kodni qayta yuborish'},1000);
+
+// ---- data
+async function loadAll(){
+ const since=ymd(new Date(Date.now()-120*DAY));
+ const [p,g,j,h,l,f,a]=await Promise.all([
+  sb.from('profiles').select('*').eq('id',me.id).maybeSingle(),
+  sb.from('goals').select('*, goal_tasks(id,title,done)').order('created_at',{ascending:false}),
+  sb.from('journal_entries').select('*').order('entry_date',{ascending:false}).order('created_at',{ascending:false}),
+  sb.from('habits').select('*').order('created_at',{ascending:true}),
+  sb.from('habit_logs').select('habit_id,log_date').gte('log_date',since),
+  sb.from('focus_sessions').select('duration_seconds,started_at'),
+  sb.rpc('my_access')]);
+ prof=p.data;D.goals=g.data||[];D.journal=j.data||[];D.habits=h.data||[];D.logs=l.data||[];D.focus=f.data||[];acc=a.data||{can_write:false}}
+const loadGoals=async()=>{const r=await sb.from('goals').select('*, goal_tasks(id,title,done)').order('created_at',{ascending:false});D.goals=r.data||D.goals};
+const loadJournal=async()=>{const r=await sb.from('journal_entries').select('*').order('entry_date',{ascending:false}).order('created_at',{ascending:false});D.journal=r.data||D.journal};
+const loadHabits=async()=>{const since=ymd(new Date(Date.now()-120*DAY));const [h,l]=await Promise.all([sb.from('habits').select('*').order('created_at',{ascending:true}),sb.from('habit_logs').select('habit_id,log_date').gte('log_date',since)]);D.habits=h.data||D.habits;D.logs=l.data||D.logs};
+const loadFocus=async()=>{const r=await sb.from('focus_sessions').select('duration_seconds,started_at');D.focus=r.data||D.focus};
+async function refreshUnread(){const r=await sb.rpc('my_conversations');C.convs=r.data||[];unread=C.convs.reduce((a,c)=>a+Number(c.unread||0),0)}
+async function boot(){
+ const {data:{user}}=await sb.auth.getUser();if(!user){me=null;return render()}
+ me=user;A.cur=me.id;loadLocal();await loadAll();
+ view=/^user_[0-9a-f]{12}$/.test(prof&&prof.username||'')?'setup':'home';
+ render();refreshUnread().then(render);sb.rpc('award_achievements')}
+
+// ---- habits helpers
+const logsOf=h=>new Set(D.logs.filter(l=>l.habit_id===h.id).map(l=>l.log_date));
+const dparse=d=>typeof d==='string'?new Date(d+'T00:00:00'):new Date(d);
+const weekKey=d=>{const x=dparse(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x)};
+const doneNow=h=>h.frequency==='weekly'?[...logsOf(h)].some(d=>weekKey(d)===weekKey(new Date())):logsOf(h).has(today());
+function streak(h){const s=logsOf(h);let n=0,d=new Date();if(!s.has(ymd(d)))d.setDate(d.getDate()-1);while(s.has(ymd(d))){n++;d.setDate(d.getDate()-1)}return n}
+const pct=g=>{const t=g.goal_tasks||[];return t.length?Math.round(t.filter(x=>x.done).length/t.length*100):(g.completed?100:0)};
+
+// ---- access / premium
+const now=()=>Date.now();
+const premActive=()=>!!(acc.premium_until&&new Date(acc.premium_until).getTime()>now());
+const trialLeft=()=>acc.trial_end?Math.max(0,Math.ceil((new Date(acc.trial_end).getTime()-now())/DAY)):0;
+const lapsed=()=>!acc.can_write;
+const stat=()=>premActive()?'faol, '+ymd(new Date(acc.premium_until))+' gacha':lapsed()?'sinov tugagan (ko‘rish rejimi)':'VIP sinov: '+trialLeft()+' kun qoldi';
+const ban=()=>lapsed()?'<div class="ban">Premium muddati tugagan: ma’lumotlaringiz saqlangan va ochiq, lekin yangi maqsad va kundalik yozuvi qo‘shish yoki tahrirlash uchun Premium kerak.</div>':'';
+const trialBan=()=>{if(premActive())return '';if(lapsed())return '<div class="ban">Sinov muddati tugadi. Yangi maqsad va kundalik yozuvlari yopilgan, lekin barcha saqlangan ma’lumotlaringiz ochiq. Premium: 19 990 so‘m / oy.<br><button class="btn g" style="margin-top:8px;min-height:40px" data-a="nav" data-id="profile">Premium</button></div>';const d=trialLeft();return '<div class="note">VIP sinov: '+d+' kun qoldi. '+(d<=2?'Sinovdan keyin Premium oyiga 19 990 so‘m bo‘ladi. ':'')+'Hozir barcha imkoniyatlar ochiq.</div>'};
+function payUrl(k,oid){const c=CFG.PAY[k],e=encodeURIComponent,P=CFG.PRICE;
+ if(k==='payme'&&c.m)return 'https://checkout.paycom.uz/'+btoa('m='+c.m+';ac.order_id='+oid+';a='+P*100);
+ if(k==='click'&&c.s&&c.m)return 'https://my.click.uz/services/pay?service_id='+e(c.s)+'&merchant_id='+e(c.m)+'&amount='+P+'&transaction_param='+e(oid);
+ if(k==='uzum'&&c.s)return 'https://www.uzumbank.uz/open-service?serviceId='+e(c.s)+'&order_id='+e(oid)+'&amount='+P*100;
+ if(k==='paynet'&&c.m)return 'https://app.paynet.uz/?m='+e(c.m)+'&c='+e(oid)+'&a='+P*100;return ''}
+let pp='payme';
+
+// ================= VIEWS =================
+function home(){
+ const act=D.goals.filter(g=>!g.completed),avg=act.length?Math.round(act.reduce((a,g)=>a+pct(g),0)/act.length):0;
+ const dl=act.filter(g=>g.deadline&&g.deadline>=today()).sort((a,b)=>a.deadline<b.deadline?-1:1).slice(0,3);
+ const nd=new Date(),dt=WD[nd.getDay()]+', '+nd.getDate()+' '+MN[nd.getMonth()];
+ const days=[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()-6+i);return d}),cnt=days.map(d=>D.logs.filter(l=>l.log_date===ymd(d)).length),mx=Math.max(1,D.habits.length);
+ const fm=Math.round(D.focus.reduce((a,x)=>a+x.duration_seconds,0)/60),hd=D.habits.filter(doneNow).length;
+ const week='<div class="card"><b>Haftalik odatlar</b><div class="bars" style="margin-top:10px">'+cnt.map(c=>'<i style="height:'+Math.max(3,Math.round(c/mx*100))+'%"></i>').join('')+'</div><div class="row mut" style="font-size:11px;justify-content:space-around">'+days.map(d=>'<span>'+WD[d.getDay()].slice(0,2)+'</span>').join('')+'</div><div class="mut" style="margin-top:8px">Tugallangan maqsadlar: '+D.goals.filter(g=>g.completed).length+' · Fokus: '+fm+' daq · Yozuvlar: '+D.journal.length+'</div></div>';
+ return '<div class="logo">i<u>.</u> IZLARM</div><h1>Salom, '+esc(prof.display_name||prof.username)+'!</h1><p class="mut">'+esc(dt)+'</p>'+trialBan()+
+ '<div class="card"><b>Umumiy progress</b>'+bar(avg)+'<span class="mut">'+(act.length?act.length+' ta faol maqsad · '+avg+'%':'Hali maqsad yo‘q')+'</span></div>'+
+ (dl.length?'<div class="card"><b>Yaqin muddatlar</b>'+dl.map(g=>'<div class="mut">'+esc(g.deadline)+' — '+esc(g.title)+'</div>').join('')+'</div>':'')+
+ week+'<button class="btn g w" data-a="nav" data-id="focus">Fokus taymer</button>'+
+ '<h2>Bugungi odatlar <span class="mut">('+hd+'/'+D.habits.length+')</span></h2>'+
+ D.habits.map(h=>'<div class="card row"><button class="chk" data-a="hab" data-id="'+h.id+'">'+(doneNow(h)?'●':'○')+'</button><div class="f">'+esc(h.title)+'<div class="mut">'+(h.frequency==='weekly'?'Haftalik':'Ketma-ket: '+streak(h)+' kun')+'</div></div><button class="del" data-a="hdel" data-id="'+h.id+'">'+(dk==='hdel'+h.id?'Aniq?':'O‘chirish')+'</button></div>').join('')+
+ '<div class="row"><input id="hn" placeholder="Yangi odat" maxlength="60" style="margin:0"><button class="btn g" data-a="hadd">Qo‘shish</button></div><div class="chips" style="margin-top:8px"><span data-a="hfreq" data-id="daily" class="'+(hf==='daily'?'on':'')+'">Har kuni</span><span data-a="hfreq" data-id="weekly" class="'+(hf==='weekly'?'on':'')+'">Haftada</span></div>'}
+let hf='daily';
+
+function goals(){
+ if(gid){const g=D.goals.find(x=>x.id===gid);if(!g){gid=null;return goals()}const tasks=g.goal_tasks||[];
+  return '<button class="del" data-a="back">‹ Orqaga</button><h1>'+esc(g.title)+'</h1><p class="mut">'+CATS[g.category]+(g.deadline?' · '+esc(g.deadline):'')+'</p>'+(g.description?'<p>'+esc(g.description)+'</p>':'')+ban()+
+  '<div class="card"><b>'+pct(g)+'%</b>'+bar(pct(g))+'</div><h2>Vazifalar</h2>'+
+  tasks.map(t=>'<div class="card row"><button class="chk" data-a="task" data-id="'+t.id+'">'+(t.done?'●':'○')+'</button><div class="f" style="'+(t.done?'text-decoration:line-through':'')+'">'+esc(t.title)+'</div></div>').join('')+
+  '<div class="row wr"><input id="tn" placeholder="Yangi vazifa" maxlength="120" style="margin:0"><button class="btn g" data-a="tadd">Qo‘shish</button></div><div style="height:16px"></div>'+
+  '<button class="btn w wr" data-a="gdone">'+(g.completed?'Qayta ochish':'Tugallandi deb belgilash')+'</button><div style="height:10px"></div>'+
+  '<button class="btn g w wr" data-a="gdel">'+(delAsk?'Aniq o‘chirilsinmi? Qayta bosing':'Maqsadni o‘chirish')+'</button>'}
+ if(newGoal)return '<button class="del" data-a="back">‹ Orqaga</button><h1>Yangi maqsad</h1><input id="gt" placeholder="Maqsad nomi" maxlength="120"><textarea id="gd" rows="3" placeholder="Tavsif (ixtiyoriy)"></textarea><div class="chips">'+Object.keys(CATS).map(k=>'<span data-a="cat" data-id="'+k+'" class="'+(cat===k?'on':'')+'">'+CATS[k]+'</span>').join('')+'</div><label class="mut">Muddat (ixtiyoriy)</label><input id="gl" type="date"><button class="btn w" data-a="gsave">Saqlash</button>';
+ const a=D.goals.filter(g=>!g.completed),d=D.goals.filter(g=>g.completed),card=g=>'<div class="card" data-a="open" data-id="'+g.id+'" style="cursor:pointer"><b>'+esc(g.title)+'</b><div class="mut">'+CATS[g.category]+(g.deadline?' · '+esc(g.deadline):'')+'</div>'+bar(pct(g))+'<span class="mut">'+pct(g)+'%</span></div>';
+ return '<h1>Maqsadlar</h1>'+ban()+'<button class="btn w wr" data-a="gnew">Yangi maqsad</button><h2>Faol</h2>'+(a.map(card).join('')||'<p class="mut">Hali maqsad yo‘q. Birinchisini yarating.</p>')+(d.length?'<h2>Tugallangan</h2>'+d.map(card).join(''):'')}
+
+const jtext=e=>[['accomplished','Erishdim'],['learned','O‘rgandim'],['improve','Yaxshilayman'],['reflection','Fikr']].map(([k,l])=>e[k]?l+': '+e[k]:'').filter(Boolean).join('\n');
+function jlist(){const list=D.journal.filter(e=>!q||(e.entry_date+' '+jtext(e)).toLowerCase().includes(q.toLowerCase()));
+ return list.map(e=>'<div class="card"><div class="row"><b class="f">'+MOODS[(e.mood||3)-1]+' '+esc(e.entry_date)+'</b><button class="del wr" data-a="jdel" data-id="'+e.id+'">'+(dk==='jdel'+e.id?'Aniq?':'O‘chirish')+'</button></div><div style="white-space:pre-wrap">'+esc(jtext(e))+'</div></div>').join('')||'<p class="mut">Yozuv topilmadi.</p>'}
+function journal(){return '<h1>Kundalik</h1><p class="mut">Yozuvlar shaxsiy: faqat siz ko‘rasiz.</p>'+ban()+'<div class="wr"><div class="chips">'+MOODS.map((m,i)=>'<span data-a="mood" data-id="'+(i+1)+'" class="'+(mood===i+1?'on':'')+'">'+m+'</span>').join('')+'</div><textarea id="jt1" rows="2" placeholder="Bugun nimaga erishdim?"></textarea><textarea id="jt2" rows="2" placeholder="Nimani o‘rgandim?"></textarea><textarea id="jt3" rows="2" placeholder="Nimani yaxshilamoqchiman?"></textarea><textarea id="jt4" rows="2" placeholder="Shaxsiy fikrlar"></textarea><button class="btn w" data-a="jsave">Saqlash</button></div><h2>Oldingi yozuvlar</h2><input id="jq" placeholder="Qidirish (sana yoki so‘z)" value="'+esc(q)+'"><div id="jl">'+jlist()+'</div>'}
+
+const fmt=s=>pad(Math.floor(s/60))+':'+pad(s%60);
+function focus(){const tot=Math.round(D.focus.reduce((a,x)=>a+x.duration_seconds,0)/60),td=Math.round(D.focus.filter(x=>String(x.started_at).slice(0,10)===today()).reduce((a,x)=>a+x.duration_seconds,0)/60);
+ const chip=(k,m,l)=>'<span data-a="len" data-id="'+k+':'+m+'" class="'+(T.kind===k&&T.len===m?'on':'')+'">'+l+' '+m+' daq</span>';
+ return '<button class="del" data-a="nav" data-id="home">‹ Bosh sahifa</button><h1>Fokus taymer</h1><div class="chips" style="text-align:center">'+chip('focus',15,'Fokus')+chip('focus',25,'Fokus')+chip('focus',50,'Fokus')+chip('break',5,'Qisqa tanaffus')+chip('break',15,'Uzun tanaffus')+'</div><div class="tm" id="tm">'+fmt(T.left)+'</div>'+(T.msg?'<p class="mut" style="text-align:center">'+T.msg+'</p>':'')+
+ '<div class="row"><button class="btn f" data-a="tgo">'+(T.run?'Pauza':(T.left<T.len*60?'Davom etish':'Boshlash'))+'</button><button class="btn g f" data-a="tstop">To‘xtatish</button></div><div class="card" style="margin-top:20px"><b>Statistika</b><div class="mut">Bugun: '+td+' daq · Jami: '+tot+' daq · Sessiyalar: '+D.focus.length+'</div></div>'}
+async function tick(){T.left=Math.ceil((T.end-Date.now())/1000);if(T.left<=0){clearInterval(T.iv);T.run=false;const was=T.kind;T.left=T.len*60;T.msg=was==='focus'?'Sessiya tugadi. Qisqa tanaffus qiling.':'Tanaffus tugadi.';if(was==='focus'){await w(sb.from('focus_sessions').insert({duration_seconds:T.len*60,kind:'focus'}));await loadFocus()}if(view==='focus')render();return}const e=$('#tm');if(e)e.textContent=fmt(T.left)}
+
+function chats(){
+ return '<h1>Xabarlar</h1><input id="cs" placeholder="Foydalanuvchini qidirish (@nom)" autocomplete="off"><div id="fl">'+flist()+'</div><h2>Suhbatlar</h2>'+(C.convs.map(c=>'<div class="card" data-a="oc" data-id="'+c.id+'" style="cursor:pointer"><div class="row"><b class="f">'+esc(c.display_name||c.username)+'</b>'+(Number(c.unread)>0?'<b style="color:var(--co)">'+Number(c.unread)+'</b>':'')+'</div><div class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c.last_body)+'</div></div>').join('')||'<p class="mut">Hali suhbat yo‘q. Yuqoridan foydalanuvchini qidiring.</p>')}
+const flist=()=>C.found.map(u=>'<div class="card" data-a="sc" data-id="'+u.id+'" data-n="'+esc(u.display_name||u.username)+'" style="cursor:pointer"><b>'+esc(u.display_name||u.username)+'</b><div class="mut">@'+esc(u.username)+'</div></div>').join('');
+function chat(){return '<div class="row"><button class="del" data-a="cback">‹ Xabarlar</button><b class="f" style="text-align:center">'+esc(C.other?C.other.name:'Suhbat')+'</b></div><div class="row" style="margin:8px 0"><button class="btn g f" style="min-height:40px;padding:6px" data-a="crep">Shikoyat</button><button class="btn g f" style="min-height:40px;padding:6px" data-a="cblk">'+(C.ask==='blk'?'Aniq?':'Bloklash')+'</button><button class="btn g f" style="min-height:40px;padding:6px" data-a="cclr">'+(C.ask==='clr'?'Aniq?':'O‘chirish')+'</button></div><div id="ml" class="ml"></div><div class="row"><input id="mt" placeholder="Xabar yozing…" maxlength="2000" autocomplete="off" style="margin:0"><button class="btn" data-a="msend">Yuborish</button></div>'}
+function drawMsgs(){const el=$('#ml');if(!el)return;el.innerHTML=C.msgs.map(m=>{const mine=m.sender_id===me.id;return '<div class="b '+(mine?'me':'')+'">'+esc(m.body)+'<small>'+esc(new Date(m.created_at).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}))+(mine&&m.read_at?' ✓✓':'')+'</small></div>'}).join('')||'<p class="mut">Birinchi xabarni yozing.</p>';el.scrollTop=el.scrollHeight}
+async function loadMsgs(){if(!C.cid)return;const r=await sb.from('messages').select('id,sender_id,body,created_at,read_at').eq('conversation_id',C.cid).order('created_at',{ascending:true}).limit(300);C.msgs=r.data||[];sb.rpc('mark_read',{conv:C.cid});drawMsgs()}
+function unsub(){if(C.ch){try{sb.removeChannel(C.ch)}catch(e){}C.ch=null}clearInterval(C.poll);C.poll=null}
+function subscribe(){unsub();try{C.ch=sb.channel('c'+C.cid).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+C.cid},()=>loadMsgs()).subscribe()}catch(e){}C.poll=setInterval(loadMsgs,6000)}
+
+async function achLoad(){await sb.rpc('award_achievements');const [d,e,b]=await Promise.all([sb.from('achievement_defs').select('code,title,points').order('points'),sb.from('user_achievements').select('code'),sb.rpc('leaderboard',{lim:20})]);AC={defs:d.data||[],earned:(e.data||[]).map(x=>x.code),board:b.data||[]}}
+function ach(){const pts=AC.defs.filter(d=>AC.earned.includes(d.code)).reduce((a,d)=>a+d.points,0);
+ return '<button class="del" data-a="nav" data-id="profile">‹ Profil</button><h1>Yutuqlar</h1><div class="card"><b>'+pts+' ball</b> · Daraja '+(Math.floor(pts/50)+1)+'</div>'+AC.defs.map(d=>'<div class="card" style="opacity:'+(AC.earned.includes(d.code)?1:.45)+'">'+(AC.earned.includes(d.code)?'🏅 ':'🔒 ')+esc(d.title)+' <span class="mut">('+d.points+' ball)</span></div>').join('')+
+ '<h2>Reyting</h2><div class="card row"><div class="f">Reytingda ko‘rinish (ixtiyoriy)<div class="mut">Yoqsangiz, faqat nomingiz va ballingiz boshqalarga ko‘rinadi.</div></div><button class="btn g" data-a="lbopt">'+(prof.show_in_leaderboard?'Yoqilgan':'O‘chiq')+'</button></div>'+
+ (AC.board.map(r=>'<div class="card">'+r.pos+'. '+esc(r.display_name||r.username)+' — '+r.points+' ball</div>').join('')||'<p class="mut">Reytingda hali hech kim yo‘q.</p>')}
+
+const avt=(u,n)=>'<div style="width:'+n+'px;height:'+n+'px;border-radius:50%;background:var(--co);color:#fff;display:flex;align-items:center;justify-content:center;font-size:'+Math.round(n*0.42)+'px;font-weight:700;margin:0 auto">'+esc((u.display_name||u.username||'?').slice(0,1).toUpperCase())+'</div>';
+function pcard(){const u=prof;return pe?'<div class="card" style="text-align:center">'+avt(u,96)+'<input id="pn" placeholder="Ism" maxlength="60" value="'+esc(pdr.n!==undefined?pdr.n:(u.display_name||''))+'"><input id="pu" placeholder="Foydalanuvchi nomi" autocapitalize="none" maxlength="30" value="'+esc(pdr.u!==undefined?pdr.u:u.username)+'"><textarea id="pb" rows="3" maxlength="300" placeholder="Qisqa bio (300 belgigacha)">'+esc(pdr.b!==undefined?pdr.b:(u.bio||''))+'</textarea><div class="row"><button class="btn f" data-a="psave">Saqlash</button><button class="btn g f" data-a="pcancel">Bekor qilish</button></div></div>'
+ :'<div class="card" style="text-align:center">'+avt(u,96)+'<div style="font-size:21px;font-weight:700;margin-top:10px">'+esc(u.display_name||u.username)+'</div><div class="mut">@'+esc(u.username)+'</div><div class="mut">'+esc(me.phone?'+'+String(me.phone).replace(/^\+/,''):(me.email||''))+'</div>'+(u.bio?'<p>'+esc(u.bio)+'</p>':'')+'<div style="height:10px"></div><button class="btn g" data-a="pedit">Profilni tahrirlash</button></div>'}
+const prem=()=>'<div class="card"><b>Premium</b> · '+stat()+'<p class="mut">19 990 so‘m / oy. Ro‘yxatdan o‘tgach 7 kun VIP. Obuna bo‘lmasa hisob va barcha ma’lumotlar saqlanadi va ochiq qoladi, faqat yangi maqsad va kundalik yozuvi qo‘shish yoki tahrirlash to‘xtaydi.</p><div class="chips">'+Object.keys(CFG.PAY).map(k=>'<span data-a="pprov" data-id="'+k+'" class="'+(pp===k?'on':'')+'">'+PN[k]+'</span>').join('')+'</div><button class="btn w" data-a="pay">'+PN[pp]+' orqali to‘lash · 19 990 so‘m</button>'+(payMsg?'<p class="mut">'+esc(payMsg)+'</p>':'')+'<p class="mut" style="font-size:12px">Karta raqami to‘lov provayderi ilovasida kiritiladi va bizda saqlanmaydi. To‘lov tasdiqlangach Premium avtomatik yoqiladi.</p></div>';
+function profile(){
+ const dmL={everyone:'Hamma',followers:'Kuzatuvchilar',nobody:'Hech kim'};
+ return '<h1>Profil</h1>'+pcard()+
+ '<button class="btn g w" data-a="nav" data-id="ach">Yutuqlar va reyting</button><div style="height:12px"></div>'+prem()+
+ '<div class="card"><b>Maxfiylik</b><p class="mut">Sizga kim xabar yoza oladi:</p><div class="chips">'+Object.keys(dmL).map(k=>'<span data-a="dm" data-id="'+k+'" class="'+(prof.dm_permission===k?'on':'')+'">'+dmL[k]+'</span>').join('')+'</div><div class="row"><div class="f">Yopiq akkaunt<div class="mut">Postlaringizni faqat tasdiqlangan kuzatuvchilar ko‘radi.</div></div><button class="btn g" data-a="priv">'+(prof.is_private?'Yoqilgan':'O‘chiq')+'</button></div></div>'+
+ '<div class="card"><b>Yordam</b><p>Savolingiz yoki muammoingiz bormi? Biz bilan bog‘laning.</p><a class="btn w" href="https://t.me/izlarm_help" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M21.9 4.3 2.6 11.7c-1.3.5-1.3 1.3-.2 1.6l4.9 1.5 1.9 5.8c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.7-.8l3.2-15.2c.3-1.3-.5-1.9-1.4-1.6zM8.7 13.9l11.2-7c.5-.3 1-.1.6.2l-9.1 8.3-.4 4z"/></svg>Contact Support</a><p class="mut" style="text-align:center">@izlarm_help</p><p class="mut">Mavzular: akkaunt muammolari · Premium obuna · to‘lovlar · texnik muammolar · kitoblar · umumiy savollar</p></div>'+
+ '<button class="del" data-a="nprof">'+(pnote?'Eslatmani yashirish':'Eslatmani qayta ko‘rish')+'</button>'+(pnote?'<div class="card">'+NOTICE+'</div>':'')+
+ '<div style="height:12px"></div><button class="btn g w" data-a="export">Ma’lumotlarimni yuklab olish</button><div style="height:10px"></div><button class="btn g w" data-a="logout">Chiqish</button><div style="height:10px"></div><button class="btn g w" data-a="accdel">'+(dk==='accdel'?'Hamma ma’lumot butunlay o‘chadi. Qayta bosing':'Hisobni o‘chirish')+'</button>'}
+function setup(){return '<div class="logo">i<u>.</u> IZLARM</div><h1>Profilingizni yarating</h1><p class="mut">Foydalanuvchi nomi noyob bo‘lishi kerak: 3–30 belgi (a-z, 0-9, _ .).</p><input id="su" placeholder="Foydalanuvchi nomi" autocapitalize="none" maxlength="30"><input id="sn" placeholder="Ismingiz" maxlength="60"><button class="btn w" data-a="ssave">Davom etish</button><p id="se" style="color:var(--co)"></p>'}
+
+// ---- local reading library (catalog, reader, PDF)
+const BC={all:'Hammasi',uz:'O‘zbek adabiyoti',fic:'Badiiy',dev:'Shaxsiy rivojlanish',biz:'Biznes',his:'Tarix',sci:'Fan'};
+const BK=[['qo','O‘tkan kunlar','Abdulla Qodiriy','uz','','https://wikisource.org/wiki/O%27tkan_kunlar'],['qa','Abdulla Qodiriy asarlari (Vikimanba)','Abdulla Qodiriy','uz','','https://wikisource.org/wiki/Author:Abdulla_Qodiriy'],['nv','Alisher Navoiy g‘azallari (Vikimanba)','Alisher Navoiy','uz','','https://wikisource.org/wiki/Author:Alisher_Navoiy'],['ft','Abdurauf Fitrat asarlari (Vikimanba)','Abdurauf Fitrat','uz','','https://wikisource.org/wiki/Author:Abdurauf_Fitrat'],['m','Meditations','Marcus Aurelius','dev','meditations marcus aurelius'],['t','As a Man Thinketh','James Allen','dev','as a man thinketh'],['w','The Art of War','Sun Tzu','biz','art of war sun tzu'],['n','The Wealth of Nations','Adam Smith','biz','wealth of nations'],['p','Pride and Prejudice','Jane Austen','fic','pride and prejudice'],['a','Alice’s Adventures in Wonderland','Lewis Carroll','fic','alice adventures wonderland'],['h','History of the Peloponnesian War','Thucydides','his','peloponnesian war thucydides'],['o','On the Origin of Species','Charles Darwin','sci','origin of species darwin']];
+const ST={'':'Boshlanmagan',r:'O‘qiyapman',d:'O‘qib bo‘ldim'};
+const blist=()=>BK.filter(b=>(bc==='all'||b[3]===bc)&&(!bq||(b[1]+' '+b[2]).toLowerCase().includes(bq.toLowerCase()))).map(b=>{const k=(S.bk||{})[b[0]]||{};return '<div class="card"><b>'+esc(b[1])+'</b><div class="mut">'+esc(b[2])+' · '+BC[b[3]]+'</div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn g" data-a="bfav" data-id="'+b[0]+'">'+(k.f?'♥ Sevimli':'♡ Sevimli')+'</button><button class="btn g" data-a="bst" data-id="'+b[0]+'">'+ST[k.s||'']+'</button><a class="btn" href="'+(b[5]||'https://www.gutenberg.org/ebooks/search/?query='+encodeURIComponent(b[4]))+'" target="_blank" rel="noopener">Ochish</a></div></div>'}).join('')||'<p class="mut">Kitob topilmadi.</p>';
+function books(){
+ if(rd){const it=(S.lib||[]).find(x=>x.id===rd);if(it)return reader(it);rd=null}
+ const tabs='<div class="chips"><span data-a="bs" data-id="cat" class="'+(bs==='cat'?'on':'')+'">Katalog</span><span data-a="bs" data-id="lib" class="'+(bs==='lib'?'on':'')+'">Kutubxonam</span></div>';
+ if(bs==='lib')return '<h1>Kitoblar</h1>'+tabs+libView();
+ return '<h1>Kitoblar</h1>'+tabs+'<div class="note">Katalog ommaviy (public domain) asarlar manbalarini ko‘rsatadi: Vikimanba (Wikisource) va Project Gutenberg. Matnni nusxalab “Kutubxonam”ga qo‘shsangiz, ilova ichida o‘qiy olasiz.</div><input id="bq" placeholder="Kitob yoki muallif qidirish" value="'+esc(bq)+'"><div class="chips">'+Object.keys(BC).map(k=>'<span data-a="bcat" data-id="'+k+'" class="'+(bc===k?'on':'')+'">'+BC[k]+'</span>').join('')+'</div><div id="bl">'+blist()+'</div>'}
+function paginate(t){const out=[];let cur='';for(const para of String(t).replace(/\r/g,'').split(/\n+/)){let q=para.trim();if(!q)continue;while(q.length>1800){let k=q.lastIndexOf(' ',1800);if(k<900)k=1800;if(cur){out.push(cur);cur=''}out.push(q.slice(0,k));q=q.slice(k).trim()}if(cur&&cur.length+q.length>1800){out.push(cur);cur=''}cur+=(cur?'\n\n':'')+q}if(cur)out.push(cur);return out.length?out:['']}
+const pctB=it=>it.np?Math.min(100,Math.round((it.p||1)/it.np*100)):0;
+function libView(){const L=S.lib||[];
+ return '<div class="card"><b>Kitob qo‘shish</b><p class="mut">Faqat ruxsat etilgan (public domain yoki litsenziyali) kitoblarni qo‘shing. Fayl (.txt yoki .pdf) tanlang yoki matnni qo‘ying. Kitoblar faqat shu brauzerda saqlanadi.</p><input id="bf" type="file" accept=".txt,.pdf,text/plain,application/pdf"><input id="bt" placeholder="Nomi (matn qo‘yilsa)" maxlength="120"><textarea id="bx" rows="5" placeholder="Yoki matnni shu yerga qo‘ying"></textarea><button class="btn w" data-a="badd">Qo‘shish</button><p id="be" class="mut"></p></div>'+
+ (L.length?L.map(it=>'<div class="card"><b>'+esc(it.title)+'</b><div class="mut">'+(it.t==='pdf'?'PDF':'Matn')+' · '+pctB(it)+'%</div>'+bar(pctB(it))+'<div class="row" style="margin-top:10px"><button class="btn f" data-a="lopen" data-id="'+it.id+'">'+((it.p||1)>1?'Davom etish':'O‘qish')+'</button><button class="btn g" data-a="ldel" data-id="'+it.id+'">'+(dk==='ldel'+it.id?'Aniq?':'O‘chirish')+'</button></div></div>').join(''):'<p class="mut">Kutubxona bo‘sh. Yuqoridan kitob qo‘shing.</p>')}
+function reader(it){const pdf=it.t==='pdf',fs=S.fs||17,sm='padding:8px 12px;min-height:40px';
+ const head='<div class="row"><button class="del" data-a="rclose">‹ Kutubxona</button><span class="f"></span>'+(pdf?'':'<button class="btn g" style="'+sm+'" data-a="rfs" data-id="-1">A−</button><button class="btn g" style="'+sm+'" data-a="rfs" data-id="1">A+</button>')+'</div><h2>'+esc(it.title)+'</h2>';
+ if(pdf)return head+'<div class="card" style="padding:8px"><canvas id="pc" style="width:100%"></canvas></div><div class="row"><button class="btn g f" data-a="rp" data-id="-1">‹ Oldingi</button><span class="mut" id="ps"></span><button class="btn g f" data-a="rp" data-id="1">Keyingi ›</button></div>';
+ const pgs=paginate(it.text),np=pgs.length,p=Math.min(Math.max(1,it.p||1),np),bm=it.bm||[];
+ return head+'<div class="card" style="font-size:'+fs+'px;line-height:1.7;white-space:pre-wrap">'+esc(pgs[p-1])+'</div><div class="row"><button class="btn g f" data-a="rp" data-id="-1">‹ Oldingi</button><span class="mut">'+p+' / '+np+'</span><button class="btn g f" data-a="rp" data-id="1">Keyingi ›</button></div>'+bar(Math.round(p/np*100))+
+ '<button class="btn g w" data-a="rbm">'+(bm.includes(p)?'★ Belgi olib tashlash':'☆ Sahifaga belgi qo‘yish')+'</button>'+(bm.length?'<p class="mut">Belgilar:</p><div class="chips">'+bm.map(x=>'<span data-a="rgo" data-id="'+x+'">'+x+'-bet</span>').join('')+'</div>':'')}
+function addText(title,tx){const e=$('#be');if(JSON.stringify(S).length+tx.length>4400000){if(e)e.textContent='Xotira to‘ldi (brauzer chegarasi ~5 MB). Kichikroq matn qo‘shing yoki ba’zi kitoblarni o‘chiring.';return false}S.lib=S.lib||[];S.lib.push({id:uid(),title:title.slice(0,120),t:'txt',text:tx,p:1,np:paginate(tx).length});return true}
+const idb=()=>new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB yo‘q'));const r=indexedDB.open('izlarm',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbPut=(k,v)=>idb().then(d=>new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)}));
+const dbGet=k=>idb().then(d=>new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+const dbDel=k=>idb().then(d=>new Promise(res=>{const t=d.transaction('f','readwrite');t.objectStore('f').delete(k);t.oncomplete=res;t.onerror=res}));
+const PJ='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function loadPdfJs(){return new Promise((res,rej)=>{if(window.pdfjsLib)return res(window.pdfjsLib);const a=document.createElement('script');a.src=PJ+'pdf.min.js';a.onload=()=>{const b=document.createElement('script');b.src=PJ+'pdf.worker.min.js';b.onload=()=>res(window.pdfjsLib);b.onerror=()=>rej(new Error('pdf.js yuklanmadi'));document.head.appendChild(b)};a.onerror=()=>rej(new Error('pdf.js yuklanmadi'));document.head.appendChild(a)})}
+async function pdfDraw(){const it=(S.lib||[]).find(x=>x.id===rd);if(!it||it.t!=='pdf'||!$('#pc'))return;
+ const say=m=>{const e=$('#ps');if(e)e.textContent=m};
+ try{say('Yuklanmoqda…');const lib=await loadPdfJs();lib.GlobalWorkerOptions.workerSrc=PJ+'pdf.worker.min.js';
+  if(pdfId!==it.id){const buf=await dbGet(A.cur+':'+it.id);if(!buf)throw new Error('Fayl topilmadi');pdfDoc=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;pdfId=it.id;it.np=pdfDoc.numPages;save()}
+  const n=Math.min(Math.max(1,it.p||1),pdfDoc.numPages),pg=await pdfDoc.getPage(n),cv=$('#pc');if(!cv)return;
+  const w=Math.min(cv.parentElement.clientWidth||360,800),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w/v0.width});cv.width=vp.width;cv.height=vp.height;
+  await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;say(n+' / '+pdfDoc.numPages)}
+ catch(e){say('PDF ochilmadi: '+(e&&e.message?e.message:'xatolik'))}}
+
+// ================= ACTIONS =================
+const WR=['gnew','gsave','tadd','task','gdone','gdel','jsave','jdel'];
+async function act(a,id,el){
+ const val=s=>($(s)||{value:''}).value.trim();
+ if(me&&WR.includes(a)&&!acc.can_write){toast('Premium muddati tugagan: faqat ko‘rish mumkin.');return}
+ try{switch(a){
+ case 'nok':nSet({a:Date.now()});nShow=false;break;
+ case 'nlater':nSet({l:Date.now()});nShow=false;break;
+ case 'nshow':nShow=true;break;
+ case 'nprof':pnote=!pnote;break;
+ case 'mode':A1.mode=id;A1.msg='';break;
+ case 'send':return sendCode();
+ case 'verify':return verify();
+ case 'resend':{busy(true);const {error}=await sb.auth.signInWithOtp(A1.mode==='phone'?{phone:A1.target}:{email:A1.target});busy(false);A1.msg=error?'Yuborilmadi. Birozdan keyin urinib ko‘ring.':'';A1.last=Date.now();break}
+ case 'back1':A1.step='enter';A1.msg='';break;
+ case 'ssave':{const u=val('#su').toLowerCase(),n=val('#sn');const e=$('#se');
+  if(!/^[a-z0-9_.]{3,30}$/.test(u)){if(e)e.textContent='3–30 belgi: a-z, 0-9, _ .';return}
+  const r=await sb.from('profiles').update({username:u,display_name:n||null}).eq('id',me.id);
+  if(r.error){if(e)e.textContent=r.error.code==='23505'?'Bu nom band.':errText(r.error);return}
+  const p=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=p.data;view='home';break}
+ case 'theme':toggleTheme();return;
+ case 'nav':if(view==='chat')unsub();view=id;gid=null;newGoal=false;delAsk=false;dk=null;pe=false;
+  if(id==='chats'){await refreshUnread()}
+  if(id==='ach'){await achLoad()}
+  if(id==='home'||id==='profile'){const r=await sb.rpc('my_access');if(r.data)acc=r.data}
+  break;
+ case 'back':gid=null;newGoal=false;delAsk=false;break;
+ // goals
+ case 'gnew':newGoal=true;break;
+ case 'cat':{const t=val('#gt'),d=val('#gd'),l=val('#gl');cat=id;render();$('#gt').value=t;$('#gd').value=d;$('#gl').value=l;return}
+ case 'gsave':{const t=val('#gt');if(!t){toast('Maqsad nomini kiriting.');return}
+  const r=await w(sb.from('goals').insert({title:t,description:val('#gd')||null,category:cat,start_date:today(),deadline:val('#gl')||null}).select('id').single());
+  if(!r)break;await loadGoals();newGoal=false;gid=r.data&&r.data.id||null;break}
+ case 'open':gid=id;delAsk=false;break;
+ case 'tadd':{const t=val('#tn');if(!t)return;const r=await w(sb.from('goal_tasks').insert({goal_id:gid,title:t}));if(r)await loadGoals();break}
+ case 'task':{const g=D.goals.find(x=>x.id===gid),t=g&&(g.goal_tasks||[]).find(x=>x.id===id);if(!t)break;
+  const r=await w(sb.from('goal_tasks').update({done:!t.done,completed_at:t.done?null:new Date().toISOString()}).eq('id',id));if(r)await loadGoals();break}
+ case 'gdone':{const g=D.goals.find(x=>x.id===gid);if(!g)break;const r=await w(sb.from('goals').update({completed:!g.completed}).eq('id',gid));if(r)await loadGoals();break}
+ case 'gdel':{if(!delAsk){delAsk=true;break}const r=await w(sb.from('goals').delete().eq('id',gid));if(r){await loadGoals();gid=null}delAsk=false;break}
+ // journal
+ case 'mood':mood=+id;break;
+ case 'jsave':{const row={entry_date:today(),mood,accomplished:val('#jt1')||null,learned:val('#jt2')||null,improve:val('#jt3')||null,reflection:val('#jt4')||null};
+  if(!row.accomplished&&!row.learned&&!row.improve&&!row.reflection){toast('Kamida bitta maydonni to‘ldiring.');return}
+  const r=await w(sb.from('journal_entries').insert(row));if(r)await loadJournal();break}
+ case 'jdel':{if(dk!=='jdel'+id){dk='jdel'+id;break}dk=null;const r=await w(sb.from('journal_entries').delete().eq('id',id));if(r)await loadJournal();break}
+ // habits
+ case 'hfreq':hf=id;break;
+ case 'hadd':{const t=val('#hn');if(!t)return;const r=await w(sb.from('habits').insert({title:t,frequency:hf}));if(r)await loadHabits();break}
+ case 'hab':{const h=D.habits.find(x=>x.id===id);if(!h)break;
+  if(doneNow(h)){await w(h.frequency==='weekly'?sb.from('habit_logs').delete().eq('habit_id',id).gte('log_date',weekKey(new Date())):sb.from('habit_logs').delete().eq('habit_id',id).eq('log_date',today()))}
+  else await w(sb.from('habit_logs').insert({habit_id:id,log_date:today()}));
+  await loadHabits();break}
+ case 'hdel':{if(dk!=='hdel'+id){dk='hdel'+id;break}dk=null;const r=await w(sb.from('habits').delete().eq('id',id));if(r)await loadHabits();break}
+ // focus
+ case 'len':if(!T.run){const [k,m]=id.split(':');T.kind=k;T.len=+m;T.left=T.len*60;T.msg=''}break;
+ case 'tgo':if(T.run){T.left=Math.max(1,Math.ceil((T.end-Date.now())/1000));clearInterval(T.iv);T.run=false}else{T.msg='';T.run=true;T.end=Date.now()+T.left*1000;T.iv=setInterval(tick,1000)}break;
+ case 'tstop':clearInterval(T.iv);T.run=false;T.msg='';T.left=T.len*60;break;
+ // chats
+ case 'oc':{const c=C.convs.find(x=>x.id===id);C.cid=id;C.other=c?{id:c.other_id,name:c.display_name||c.username}:null;C.msgs=[];C.ask='';view='chat';render();await loadMsgs();subscribe();return}
+ case 'sc':{const r=await w(sb.rpc('start_conversation',{other:id}));if(!r)break;C.cid=r.data;C.other={id,name:el&&el.dataset.n||''};C.msgs=[];C.ask='';view='chat';render();await loadMsgs();subscribe();return}
+ case 'cback':unsub();view='chats';C.ask='';await refreshUnread();break;
+ case 'msend':{const t=val('#mt');if(!t)return;const r=await w(sb.from('messages').insert({conversation_id:C.cid,body:t}));if(r){const i=$('#mt');if(i)i.value='';await loadMsgs()}return}
+ case 'crep':{if(!C.other)break;const last=[...C.msgs].reverse().find(m=>m.sender_id===C.other.id);const r=await w(sb.from('reports').insert({target_id:C.other.id,reason:'Nomaqbul xulq (suhbatdan shikoyat)',message_id:last?last.id:null}));if(r)toast('Shikoyat moderatorlarga yuborildi.');return}
+ case 'cblk':{if(C.ask!=='blk'){C.ask='blk';break}const r=await w(sb.from('blocks').insert({blocked_id:C.other.id}));C.ask='';if(r){unsub();view='chats';await refreshUnread()}break}
+ case 'cclr':{if(C.ask!=='clr'){C.ask='clr';break}const r=await w(sb.rpc('clear_conversation',{conv:C.cid}));C.ask='';if(r){unsub();view='chats';await refreshUnread()}break}
+ // achievements
+ case 'lbopt':{const r=await w(sb.from('profiles').update({show_in_leaderboard:!prof.show_in_leaderboard}).eq('id',me.id));if(r){prof.show_in_leaderboard=!prof.show_in_leaderboard;await achLoad()}break}
+ // profile
+ case 'pedit':pe=true;pdr={};break;
+ case 'pcancel':pe=false;pdr={};break;
+ case 'psave':{const u=val('#pu').toLowerCase(),n=val('#pn'),b=val('#pb');pdr={n,u,b};
+  if(!/^[a-z0-9_.]{3,30}$/.test(u)){toast('Foydalanuvchi nomi: 3–30 belgi (a-z, 0-9, _ .).');break}
+  const r=await w(sb.from('profiles').update({display_name:n||null,username:u,bio:b||null}).eq('id',me.id));
+  if(r){const p=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=p.data;pe=false;pdr={}}break}
+ case 'dm':{const r=await w(sb.from('profiles').update({dm_permission:id}).eq('id',me.id));if(r)prof.dm_permission=id;break}
+ case 'priv':{const r=await w(sb.from('profiles').update({is_private:!prof.is_private}).eq('id',me.id));if(r)prof.is_private=!prof.is_private;break}
+ case 'pprov':pp=id;payMsg='';break;
+ case 'pay':{const u=payUrl(pp,me.id+'.'+Date.now().toString(36));
+  if(u){window.open(u,'_blank','noopener');payMsg='To‘lov sahifasi ochildi. To‘lov tasdiqlangach Premium avtomatik yoqiladi; shu sahifaga qaytsangiz holat yangilanadi.'}
+  else payMsg=PN[pp]+' orqali to‘lash hali ulanmagan (to‘lov sozlamalari kiritilmagan). Boshqa usulni tanlang yoki @izlarm_help ga yozing.';break}
+ case 'export':{const r=await w(sb.rpc('export_my_data'));if(!r)break;const blob=new Blob([JSON.stringify(r.data,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='izlarm-malumotlarim.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+ case 'logout':await signOutLocal();return;
+ case 'accdel':{if(dk!=='accdel'){dk='accdel';break}dk=null;busy(true);const r=await sb.functions.invoke('delete-account');busy(false);
+  if(r.error){toast('Hisob o‘chirilmadi. Keyinroq urinib ko‘ring.');break}
+  (S.lib||[]).filter(x=>x.t==='pdf').forEach(x=>dbDel(A.cur+':'+x.id).catch(()=>{}));try{localStorage.removeItem(lkey())}catch(e){}
+  await signOutLocal();return}
+ // books (reading library is stored on this device)
+ case 'bs':bs=id;rd=null;break;
+ case 'bcat':bc=id;break;
+ case 'bfav':{const k=S.bk[id]=S.bk[id]||{};k.f=!k.f;save();break}
+ case 'bst':{const k=S.bk[id]=S.bk[id]||{};k.s=k.s==='r'?'d':k.s==='d'?'':'r';save();break}
+ case 'badd':{const title=val('#bt'),tx=($('#bx')||{value:''}).value.trim();if(!title||!tx){const e=$('#be');if(e)e.textContent='Nom va matnni kiriting (yoki fayl tanlang).';return}if(!addText(title,tx))return;save();break}
+ case 'lopen':rd=id;break;
+ case 'rclose':rd=null;break;
+ case 'ldel':{if(dk!=='ldel'+id){dk='ldel'+id;break}dk=null;const it=S.lib.find(x=>x.id===id);if(it&&it.t==='pdf')dbDel(A.cur+':'+id).catch(()=>{});S.lib=S.lib.filter(x=>x.id!==id);if(pdfId===id){pdfDoc=null;pdfId=null}save();break}
+ case 'rp':{const it=S.lib.find(x=>x.id===rd);if(!it)return;it.p=Math.min(Math.max(1,(it.p||1)+(+id)),it.np||1e6);save();const mv=$('#v');if(mv)mv.scrollTop=0;break}
+ case 'rfs':S.fs=Math.min(28,Math.max(12,(S.fs||17)+(+id)*2));save();break;
+ case 'rbm':{const it=S.lib.find(x=>x.id===rd);if(!it)return;const p=it.p||1;it.bm=it.bm||[];it.bm=it.bm.includes(p)?it.bm.filter(x=>x!==p):it.bm.concat(p).sort((x,y)=>x-y);save();break}
+ case 'rgo':{const it=S.lib.find(x=>x.id===rd);if(it){it.p=+id;save()}break}
+ }}catch(e){console.error(e);toast('Xatolik yuz berdi. Qayta urinib ko‘ring.')}
+ render()}
+async function signOutLocal(){unsub();clearInterval(T.iv);T.run=false;T.left=T.len*60;try{await sb.auth.signOut()}catch(e){}me=null;prof=null;A.cur=null;view='home';dk=null;acc={can_write:false};D={goals:[],journal:[],habits:[],logs:[],focus:[]};render()}
+
+// ================= EVENTS =================
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a,b.dataset.id,b)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='TEXTAREA')return;const a={ph:'send',em:'send',cd:'verify',mt:'msend',hn:'hadd',tn:'tadd'}[e.target.id];if(a){e.preventDefault();act(a)}});
+let csT=null;
+document.addEventListener('input',e=>{const id=e.target.id;
+ if(id==='jq'){q=e.target.value;const el=$('#jl');if(el)el.innerHTML=jlist()}
+ else if(id==='bq'){bq=e.target.value;const el=$('#bl');if(el)el.innerHTML=blist()}
+ else if(id==='cs'){clearTimeout(csT);const t=e.target.value.trim();csT=setTimeout(async()=>{if(t.length<2){C.found=[]}else{const r=await sb.rpc('search_users',{q:t});C.found=r.data||[]}const el=$('#fl');if(el)el.innerHTML=flist()},300)}});
+document.addEventListener('change',e=>{if(e.target.id!=='bf'||!e.target.files||!e.target.files[0])return;const f=e.target.files[0],nm=f.name.replace(/\.[^.]+$/,'').slice(0,120),msg=m=>{const el=$('#be');if(el)el.textContent=m};
+ if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){if(f.size>30e6)return msg('PDF 30 MB dan katta.');const r=new FileReader();r.onload=async()=>{try{const id=uid();await dbPut(A.cur+':'+id,r.result);S.lib.push({id,title:nm,t:'pdf',p:1,np:0});save();render()}catch(x){msg('PDF saqlanmadi (brauzer xotirasi yoki IndexedDB).')}};r.readAsArrayBuffer(f)}
+ else if(/\.txt$/i.test(f.name)||f.type==='text/plain'){if(f.size>3e6)return msg('Matn fayli 3 MB dan katta.');const r=new FileReader();r.onload=()=>{if(addText(nm,String(r.result))){save();render()}};r.readAsText(f,'utf-8')}
+ else msg('Faqat .txt yoki .pdf fayl.')});
+document.addEventListener('visibilitychange',async()=>{if(T.run)tick();if(me&&!document.hidden){const r=await sb.rpc('my_access');if(r.data&&JSON.stringify(r.data)!==JSON.stringify(acc)){acc=r.data;render()}}});
+setInterval(()=>{if(me&&view==='chats')refreshUnread()},20000);
+
+// ================= THEME / RENDER =================
+const th0=()=>{try{return localStorage.getItem('izlarm_theme')}catch(e){return null}};
+const isDark=()=>{const t=th0();return t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)};
+function applyTheme(){const d=isDark();document.documentElement.setAttribute('data-theme',d?'dark':'light');const b=$('#th');if(b){b.textContent=d?'☀':'☾';b.title=d?'Kunduzgi rejim':'Tungi rejim'}}
+function toggleTheme(){try{localStorage.setItem('izlarm_theme',isDark()?'light':'dark')}catch(e){}applyTheme()}
+const VIEWS={home,goals,journal,chats,chat,books,focus,ach,profile,setup};
+const NAV=[['home','⌂','Bosh'],['goals','◎','Maqsad'],['journal','✎','Kundalik'],['chats','✉','Xabar'],['books','▤','Kitob'],['profile','☺','Profil']];
+function configMissing(){return '<div class="logo">i<u>.</u> IZLARM</div><h1>Sozlash kerak</h1><div class="card">Fayl boshidagi <b>CFG</b> blokiga <b>SUPABASE_URL</b> va <b>SUPABASE_ANON_KEY</b> ni kiriting (README ga qarang), keyin saytga joylang.</div>'}
+function render(){
+ const v=$('#v'),nv=$('#nav');
+ if(!sb){v.innerHTML=configMissing();nv.innerHTML='';applyTheme();return}
+ if(!me||!prof){v.innerHTML=authView();nv.innerHTML='';applyTheme();return}
+ v.innerHTML=(VIEWS[view]||home)();
+ const hl={focus:'home',ach:'profile',chat:'chats',setup:''}[view];const cur=hl===undefined?view:hl;
+ nv.innerHTML=view==='setup'?'':NAV.map(n=>'<button data-a="nav" data-id="'+n[0]+'" class="'+(cur===n[0]?'on':'')+'"><b>'+n[1]+'</b>'+n[2]+(n[0]==='chats'&&unread?' ('+unread+')':'')+'</button>').join('');
+ const ap=$('#app');if(ap)ap.className=acc.can_write?'':'ro';
+ if(view==='books'&&rd)pdfDraw();
+ if(view==='chat')drawMsgs();
+ applyTheme()}
+function init(){
+ if(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase){
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&me){me=null;prof=null;render()}});
+  render();sb.auth.getSession().then(({data})=>{if(data&&data.session)boot()})}
+ else render()}
+init();
+
+</script>
+</body>
+</html>
